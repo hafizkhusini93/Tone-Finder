@@ -1,0 +1,999 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>ToneFinder Pro — Offline Guitar & Bass Pedal Dial Studio</title>
+  <style>
+    :root {
+      --bg: #080c14;
+      --panel: #101827;
+      --card: #151f33;
+      --card-hi: #1c2944;
+      --border: #25344f;
+      --border-soft: rgba(37, 52, 79, 0.7);
+      --text: #f1f5f9;
+      --muted: #94a3b8;
+      --dim: #64748b;
+      --amber: #f59e0b;
+      --amber-soft: rgba(245, 158, 11, 0.14);
+      --cyan: #06b6d4;
+      --cyan-soft: rgba(6, 182, 212, 0.14);
+      --emerald: #10b981;
+      --emerald-soft: rgba(16, 185, 129, 0.14);
+      --rose: #f43f5e;
+      --violet: #8b5cf6;
+      --violet-soft: rgba(139, 92, 246, 0.16);
+      --accent: #f59e0b;
+      --font: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      background: var(--bg);
+      color: var(--text);
+      font-family: var(--font);
+      min-height: 100vh;
+      line-height: 1.45;
+      -webkit-font-smoothing: antialiased;
+    }
+    button, input, select, textarea { font-family: inherit; color: inherit; }
+    button { cursor: pointer; background: none; border: none; }
+    .hidden { display: none !important; }
+    .no-scroll::-webkit-scrollbar { display: none; }
+    .no-scroll { scrollbar-width: none; }
+
+    /* Header */
+    .header {
+      position: sticky; top: 0; z-index: 30;
+      background: rgba(8, 12, 20, 0.94);
+      backdrop-filter: blur(10px);
+      border-bottom: 1px solid var(--border);
+    }
+    .header-in {
+      max-width: 1200px; margin: 0 auto; padding: 12px 16px;
+      display: flex; align-items: center; justify-content: space-between; gap: 10px;
+    }
+    .brand { display: flex; align-items: center; gap: 10px; }
+    .logo {
+      width: 36px; height: 36px; border-radius: 10px; flex-shrink: 0;
+      background: linear-gradient(135deg, #f59e0b, #ea580c);
+      display: flex; align-items: center; justify-content: center;
+      color: #080c14; font-weight: 900; font-size: 16px;
+    }
+    .brand h1 { font-size: 16px; font-weight: 800; line-height: 1.1; }
+    .pill-off {
+      display: inline-block; margin-top: 2px;
+      font-size: 10px; font-weight: 700; color: #34d399;
+      background: var(--emerald-soft); border: 1px solid rgba(16,185,129,0.35);
+      padding: 1px 7px; border-radius: 999px;
+    }
+    .btn {
+      display: inline-flex; align-items: center; justify-content: center; gap: 6px;
+      padding: 8px 13px; border-radius: 10px; font-size: 12px; font-weight: 700;
+      background: var(--card); border: 1px solid var(--border); color: var(--text);
+      white-space: nowrap; transition: 0.15s;
+    }
+    .btn:hover { background: var(--card-hi); border-color: #3a5075; }
+    .btn-amber { background: var(--amber); color: #080c14; border-color: var(--amber); }
+    .btn-cyan { background: var(--cyan); color: #080c14; border-color: var(--cyan); }
+    .btn-violet { background: linear-gradient(135deg,#6366f1,#8b5cf6); color: #fff; border-color: rgba(139,92,246,0.5); }
+    .btn-emerald { background: var(--emerald); color: #052e1c; border-color: var(--emerald); }
+    .btn-icon { width: 34px; height: 34px; padding: 0; border-radius: 9px; font-size: 16px; }
+
+    /* Layout */
+    .wrap { max-width: 1200px; margin: 0 auto; padding: 16px 16px 40px; }
+
+    /* Filters */
+    .filters {
+      background: var(--panel); border: 1px solid var(--border);
+      border-radius: 16px; padding: 14px; margin-bottom: 16px;
+      display: flex; flex-direction: column; gap: 12px;
+    }
+    .f-top { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+    .inst-tabs { display: inline-flex; padding: 3px; border-radius: 10px; background: var(--bg); border: 1px solid var(--border); }
+    .inst-tab { padding: 6px 12px; border-radius: 7px; font-size: 12px; font-weight: 700; color: var(--muted); }
+    .inst-tab.act-all { background: var(--card); color: #fff; }
+    .inst-tab.act-guitar { background: var(--amber-soft); color: #fbbf24; }
+    .inst-tab.act-bass { background: var(--cyan-soft); color: #22d3ee; }
+
+    .input, .select, .textarea {
+      width: 100%; padding: 8px 11px; border-radius: 10px;
+      background: var(--bg); border: 1px solid var(--border);
+      font-size: 13px; color: var(--text); outline: none;
+    }
+    .input:focus, .select:focus, .textarea:focus { border-color: var(--amber); }
+    .search-box { flex: 1 1 200px; min-width: 0; position: relative; }
+    .search-box .xbtn { position: absolute; right: 8px; top: 50%; transform: translateY(-50%); color: var(--muted); font-size: 16px; }
+
+    .f-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 9px; }
+    .f-lbl { display: block; font-size: 10px; font-weight: 750; text-transform: uppercase; letter-spacing: 0.05em; color: var(--dim); margin-bottom: 4px; }
+
+    .chips { display: flex; gap: 6px; overflow-x: auto; padding-bottom: 2px; }
+    .chip {
+      padding: 4px 11px; border-radius: 999px; font-size: 11.5px; font-weight: 600;
+      background: var(--bg); border: 1px solid var(--border); color: var(--muted); white-space: nowrap;
+    }
+    .chip.act { background: var(--amber); color: #080c14; border-color: var(--amber); font-weight: 700; }
+
+    /* Meta */
+    .meta { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 8px; font-size: 12px; color: var(--muted); margin-bottom: 12px; padding: 0 2px; }
+    .meta b { color: #fff; }
+
+    /* Tone Cards Grid */
+    .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(275px, 1fr)); gap: 12px; }
+    .card {
+      background: var(--panel); border: 1px solid var(--border); border-radius: 16px;
+      padding: 15px; cursor: pointer; display: flex; flex-direction: column; justify-content: space-between; gap: 12px;
+      transition: transform 0.14s, border-color 0.14s;
+    }
+    .card:hover { transform: translateY(-2px); }
+    .card.guitar:hover { border-color: rgba(245,158,11,0.55); }
+    .card.bass:hover { border-color: rgba(6,182,212,0.55); }
+    .card-top { display: flex; justify-content: space-between; align-items: flex-start; gap: 8px; }
+    .badges { display: flex; flex-wrap: wrap; gap: 5px; align-items: center; }
+    .badge {
+      font-size: 10px; font-weight: 800; text-transform: uppercase; letter-spacing: 0.04em;
+      padding: 2px 8px; border-radius: 999px; border: 1px solid transparent;
+    }
+    .b-g { background: var(--amber-soft); color: #fbbf24; border-color: rgba(245,158,11,0.3); }
+    .b-b { background: var(--cyan-soft); color: #22d3ee; border-color: rgba(6,182,212,0.3); }
+    .b-gen { background: var(--card); color: #cbd5e1; border-color: var(--border); text-transform: none; font-weight: 600; }
+    .b-cus { background: var(--violet-soft); color: #c4b5fd; border-color: rgba(139,92,246,0.35); text-transform: none; }
+    .card h3 { font-size: 15px; font-weight: 800; color: #fff; margin-top: 7px; }
+    .card .ref { font-size: 12px; color: var(--muted); margin-top: 2px; }
+    .mini-bars { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; padding-top: 10px; border-top: 1px solid var(--border-soft); }
+    .m-track { height: 5px; background: var(--bg); border-radius: 999px; overflow: hidden; margin-bottom: 4px; }
+    .m-fill-g { height: 100%; background: var(--amber); border-radius: 999px; }
+    .m-fill-b { height: 100%; background: var(--cyan); border-radius: 999px; }
+    .m-lbl { display: flex; justify-content: space-between; font-size: 10px; color: var(--muted); }
+    .m-lbl b { color: #e2e8f0; }
+
+    /* Modal */
+    .backdrop {
+      position: fixed; inset: 0; z-index: 50;
+      background: rgba(0,0,0,0.82); backdrop-filter: blur(6px);
+      display: flex; align-items: flex-end; justify-content: center;
+    }
+    @media (min-width: 640px) { .backdrop { align-items: center; padding: 16px; } }
+    .modal {
+      width: 100%; max-width: 780px; max-height: 94vh;
+      background: var(--panel); border: 1px solid var(--border);
+      border-radius: 22px 22px 0 0; display: flex; flex-direction: column; overflow: hidden;
+    }
+    @media (min-width: 640px) { .modal { border-radius: 20px; max-height: 90vh; } }
+    .modal-head {
+      padding: 15px 18px; border-bottom: 1px solid var(--border);
+      display: flex; justify-content: space-between; align-items: flex-start; gap: 10px; flex-shrink: 0;
+    }
+    .modal-head h2 { font-size: 18px; font-weight: 800; color: #fff; line-height: 1.2; }
+    .modal-body { flex: 1; overflow-y: auto; padding: 16px 18px 26px; display: flex; flex-direction: column; gap: 16px; }
+
+    /* Pedal Dial Section (EXACT style requested by user!) */
+    .pedal-block {
+      background: #0d1424;
+      border: 1px solid rgba(245, 158, 11, 0.35);
+      border-radius: 16px;
+      padding: 13px;
+    }
+    .pedal-block.bass-b { border-color: rgba(6, 182, 212, 0.38); }
+    .pedal-block.is-off { border-color: var(--border); opacity: 0.72; }
+    .pedal-block-head {
+      display: flex; align-items: center; justify-content: space-between; gap: 8px; flex-wrap: wrap;
+      margin-bottom: 11px;
+    }
+    .pb-left { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+    .pb-cat {
+      font-size: 10px; font-weight: 800; letter-spacing: 0.05em; text-transform: uppercase;
+      color: #e2e8f0; background: var(--card); border: 1px solid var(--border);
+      padding: 3px 8px; border-radius: 7px;
+    }
+    .pb-name { font-size: 13.5px; font-weight: 800; color: #fff; }
+    .pb-status {
+      font-size: 10px; font-weight: 800; letter-spacing: 0.05em;
+      padding: 3px 9px; border-radius: 999px;
+    }
+    .st-on { background: var(--emerald-soft); color: #34d399; border: 1px solid rgba(16,185,129,0.45); }
+    .st-opt { background: var(--amber-soft); color: #fbbf24; border: 1px solid rgba(245,158,11,0.4); }
+    .st-off { background: var(--bg); color: var(--dim); border: 1px solid var(--border); }
+
+    /* The EXACT dark rounded circular dial boxes from the user's screenshot */
+    .dial-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 9px;
+    }
+    @media (min-width: 560px) {
+      .dial-grid.g4 { grid-template-columns: repeat(4, 1fr); }
+      .dial-grid.g6 { grid-template-columns: repeat(6, 1fr); }
+    }
+    .dial-card {
+      background: #080c14;
+      border: 1px solid #22304a;
+      border-radius: 14px;
+      padding: 11px 6px 10px;
+      display: flex; flex-direction: column; align-items: center; justify-content: center;
+    }
+    .dial-ring-wrap {
+      position: relative; width: 62px; height: 62px;
+      display: flex; align-items: center; justify-content: center;
+    }
+    .dial-center-val {
+      position: absolute;
+      font-size: 12px; font-weight: 800; color: #fff;
+      text-align: center; line-height: 1.05; max-width: 48px;
+    }
+    .dial-sub { font-size: 9.5px; color: #94a3b8; margin-top: 2px; text-align: center; }
+    .dial-label {
+      font-size: 10px; font-weight: 750; text-transform: uppercase; letter-spacing: 0.04em;
+      color: #94a3b8; margin-top: 6px; text-align: center;
+    }
+
+    /* Sliders */
+    .sliders {
+      background: #080c14; border: 1px solid var(--border); border-radius: 14px;
+      padding: 14px; display: grid; grid-template-columns: 1fr; gap: 11px;
+    }
+    @media (min-width: 560px) { .sliders { grid-template-columns: 1fr 1fr; gap: 11px 18px; } }
+    .sl-row { display: flex; align-items: center; gap: 10px; }
+    .sl-row label { width: 52px; font-size: 12px; font-weight: 650; color: #cbd5e1; }
+    .sl-row b { width: 28px; text-align: right; font-size: 12px; font-weight: 800; color: #fff; }
+    input[type=range] {
+      -webkit-appearance: none; appearance: none; flex: 1; height: 6px;
+      border-radius: 999px; background: #22304a; outline: none;
+    }
+    input[type=range]::-webkit-slider-thumb {
+      -webkit-appearance: none; width: 17px; height: 17px; border-radius: 999px;
+      background: var(--accent); border: 2px solid #080c14; cursor: pointer;
+    }
+
+    /* Info Box */
+    .note-box {
+      background: rgba(245,158,11,0.08); border: 1px solid rgba(245,158,11,0.32);
+      border-radius: 12px; padding: 11px 13px; font-size: 12px; color: #fde68a;
+    }
+    .note-box.bass { background: rgba(6,182,212,0.08); border-color: rgba(6,182,212,0.32); color: #a5f3fc; }
+    .note-box b { color: #fff; }
+
+    .sec-head {
+      display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 8px;
+      font-size: 11px; font-weight: 800; text-transform: uppercase; letter-spacing: 0.05em; color: var(--muted);
+    }
+
+    .tips { display: grid; grid-template-columns: 1fr; gap: 9px; }
+    @media (min-width: 560px) { .tips { grid-template-columns: 1fr 1fr; } }
+    .tip-box { background: var(--card); border: 1px solid var(--border); border-radius: 12px; padding: 12px; }
+    .tip-box h4 { font-size: 10px; font-weight: 800; text-transform: uppercase; letter-spacing: 0.05em; color: var(--muted); margin-bottom: 4px; }
+    .tip-box p { font-size: 12.5px; color: #e2e8f0; }
+
+    .chain { display: flex; align-items: center; gap: 6px; overflow-x: auto; padding-bottom: 3px; }
+    .c-node { flex-shrink: 0; padding: 6px 10px; border-radius: 9px; background: var(--card); border: 1px solid var(--border); font-size: 11.5px; font-weight: 700; white-space: nowrap; }
+
+    .toast {
+      position: fixed; bottom: 20px; left: 50%; transform: translateX(-50%);
+      z-index: 90; background: #0f172a; border: 1px solid #334155;
+      color: #fff; padding: 9px 16px; border-radius: 12px; font-size: 12.5px; font-weight: 700;
+      box-shadow: 0 12px 30px rgba(0,0,0,0.55);
+    }
+    .f2 { display: grid; grid-template-columns: 1fr; gap: 10px; }
+    @media (min-width: 520px) { .f2 { grid-template-columns: 1fr 1fr; } }
+  </style>
+</head>
+<body>
+
+  <header class="header">
+    <div class="header-in">
+      <div class="brand">
+        <div class="logo">TF</div>
+        <div>
+          <h1>ToneFinder Pro</h1>
+          <span class="pill-off">&#9679; 100% Offline &middot; Pedal Dial Edition</span>
+        </div>
+      </div>
+      <div style="display:flex;gap:8px">
+        <button id="openBuilderBtn" type="button" class="btn btn-violet">Tone Builder</button>
+        <button id="openCreateBtn" type="button" class="btn">+ Custom</button>
+      </div>
+    </div>
+  </header>
+
+  <main class="wrap">
+    <section class="filters">
+      <div class="f-top">
+        <div class="inst-tabs">
+          <button type="button" data-inst="all" class="inst-tab act-all">All</button>
+          <button type="button" data-inst="guitar" class="inst-tab">Guitar</button>
+          <button type="button" data-inst="bass" class="inst-tab">Bass</button>
+        </div>
+        <div class="search-box">
+          <input id="searchInput" class="input" placeholder="Search song, artist, genre, pedal, or amp (e.g. Clean Alt, Kejora, Hysteria)..." />
+          <button id="clearSearchBtn" type="button" class="xbtn hidden">&times;</button>
+        </div>
+        <button id="favBtn" type="button" class="btn">&#9825; Saved (<span id="favCount">0</span>)</button>
+      </div>
+
+      <div class="f-grid">
+        <div>
+          <label class="f-lbl" for="globalGuitar">My Guitar / Bass Type</label>
+          <select id="globalGuitar" class="select"></select>
+        </div>
+        <div>
+          <label class="f-lbl" for="globalRig">My Multi-Effects Unit</label>
+          <select id="globalRig" class="select"></select>
+        </div>
+      </div>
+
+      <div class="chips no-scroll" id="genreChips"></div>
+    </section>
+
+    <div class="meta">
+      <div id="countMeta">Showing <b>0</b> tones</div>
+      <div id="rigMeta">Unit: <b>BOSS ME-90</b></div>
+    </div>
+
+    <div id="toneGrid" class="grid"></div>
+  </main>
+
+  <!-- PRESET DETAIL MODAL: Every ON pedal gets its own circular dial boxes! -->
+  <div id="detailModal" class="backdrop hidden">
+    <div id="detailCard" class="modal">
+      <div class="modal-head">
+        <div style="min-width:0">
+          <div class="badges" style="margin-bottom:6px">
+            <span id="dBadge" class="badge b-g">Guitar</span>
+            <span id="dGenre" class="badge b-gen">Rock</span>
+            <span id="dCustom" class="badge b-cus hidden">Custom</span>
+          </div>
+          <h2 id="dTitle">Tone</h2>
+          <div id="dRef" style="font-size:12px;color:var(--muted);margin-top:2px"></div>
+        </div>
+        <div style="display:flex;gap:6px;flex-shrink:0">
+          <button id="dFavBtn" type="button" class="btn btn-icon">&#9825;</button>
+          <button id="dDelBtn" type="button" class="btn btn-icon hidden" style="color:#fb7185">&#128465;</button>
+          <button id="dCloseBtn" type="button" class="btn btn-icon">&times;</button>
+        </div>
+      </div>
+
+      <div class="modal-body">
+        <!-- Quick Actions -->
+        <div style="display:flex;flex-wrap:wrap;gap:8px;align-items:center;justify-content:space-between">
+          <div style="display:flex;gap:8px;flex-wrap:wrap">
+            <button id="playBtn" type="button" class="btn btn-amber">&#9654; Play Preview</button>
+            <button id="copyBtn" type="button" class="btn">Copy All Pedal Values</button>
+            <button id="saveTweakBtn" type="button" class="btn">Save Tweaked</button>
+          </div>
+          <select id="modalRig" class="select" style="width:auto;min-width:165px;font-size:12px;font-weight:700"></select>
+        </div>
+
+        <!-- Master Quick Tune Sliders -->
+        <div class="sec-head">
+          <span>Quick Tune Sliders (Live updates every pedal dial below!)</span>
+          <button id="resetBtn" type="button" style="color:var(--amber);font-size:11px;font-weight:700;text-decoration:underline">Reset</button>
+        </div>
+        <div id="slidersBox" class="sliders"></div>
+
+        <!-- Auto Guitar/Bass Note -->
+        <div id="guitarNote" class="note-box"></div>
+
+        <!-- EVERY ON PEDAL AS CIRCULAR DIAL BOXES -->
+        <div class="sec-head">
+          <span style="color:#fff">All ON Pedals — Exact Dial Values</span>
+          <span id="onCountLabel" style="color:#34d399"></span>
+        </div>
+        <div id="activePedalsContainer" style="display:flex;flex-direction:column;gap:12px"></div>
+
+        <!-- Optional / OFF Pedals -->
+        <details id="offPedalsWrap" style="background:var(--bg);border:1px solid var(--border);border-radius:12px;padding:10px 12px">
+          <summary id="offSummary" style="cursor:pointer;font-size:12px;font-weight:700;color:var(--muted)">+ Show Optional / OFF Pedals</summary>
+          <div id="offPedalsContainer" style="display:flex;flex-direction:column;gap:10px;margin-top:10px"></div>
+        </details>
+
+        <!-- Signal Chain -->
+        <div class="sec-head"><span>Signal Chain Order</span></div>
+        <div id="chainRow" class="chain no-scroll"></div>
+
+        <!-- Tips -->
+        <div class="tips">
+          <div class="tip-box"><h4>Pickup &amp; Technique</h4><p id="dPickup"></p></div>
+          <div class="tip-box"><h4>Live / Busking Tip</h4><p id="dTip"></p></div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- OFFLINE TONE BUILDER MODAL -->
+  <div id="builderModal" class="backdrop hidden">
+    <div class="modal" style="max-width:600px">
+      <div class="modal-head">
+        <h2>Offline Smart Tone Builder</h2>
+        <button id="closeBuilderBtn" type="button" class="btn btn-icon">&times;</button>
+      </div>
+      <div class="modal-body">
+        <div class="f2">
+          <div><label class="f-lbl" for="bInst">Instrument</label><select id="bInst" class="select"><option value="guitar">Guitar</option><option value="bass">Bass</option></select></div>
+          <div><label class="f-lbl" for="bGenre">Genre</label><select id="bGenre" class="select"></select></div>
+          <div><label class="f-lbl" for="bGain">Drive Level</label>
+            <select id="bGain" class="select">
+              <option value="clean">Clean (2.0)</option>
+              <option value="edge">Edge of Breakup (4.0)</option>
+              <option value="crunch" selected>Crunch / Rock (6.2)</option>
+              <option value="high">High-Gain Metal (8.2)</option>
+              <option value="fuzz">Thick Fuzz (8.8)</option>
+            </select>
+          </div>
+          <div><label class="f-lbl" for="bCtx">Context</label>
+            <select id="bCtx" class="select">
+              <option value="busking">Outdoor Busking PA</option>
+              <option value="band">Full Live Band</option>
+              <option value="bedroom">Bedroom / Headphones</option>
+              <option value="di">Recording DI</option>
+            </select>
+          </div>
+        </div>
+        <button id="genBtn" type="button" class="btn btn-violet" style="width:100%;padding:11px">Generate &amp; Open Pedal Dials</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- CREATE CUSTOM MODAL -->
+  <div id="createModal" class="backdrop hidden">
+    <div class="modal" style="max-width:560px">
+      <div class="modal-head">
+        <h2>Create Custom Tone</h2>
+        <button id="closeCreateBtn" type="button" class="btn btn-icon">&times;</button>
+      </div>
+      <form id="createForm" class="modal-body">
+        <div class="f2">
+          <div><label class="f-lbl" for="cName">Tone Name *</label><input id="cName" class="input" required placeholder="My Busking Clean" /></div>
+          <div><label class="f-lbl" for="cInst">Instrument</label><select id="cInst" class="select"><option value="guitar">Guitar</option><option value="bass">Bass</option></select></div>
+          <div><label class="f-lbl" for="cRef">Song / Artist</label><input id="cRef" class="input" placeholder="e.g. Search / Own" /></div>
+          <div><label class="f-lbl" for="cGenre">Genre</label><select id="cGenre" class="select"></select></div>
+        </div>
+        <div class="f-grid">
+          <div><label class="f-lbl">Gain (0-10)</label><input id="cGain" type="number" step="0.5" min="0" max="10" value="5" class="input" /></div>
+          <div><label class="f-lbl">Bass</label><input id="cBass" type="number" step="0.5" min="0" max="10" value="5" class="input" /></div>
+          <div><label class="f-lbl">Mid</label><input id="cMid" type="number" step="0.5" min="0" max="10" value="6" class="input" /></div>
+          <div><label class="f-lbl">Treble</label><input id="cTreble" type="number" step="0.5" min="0" max="10" value="6" class="input" /></div>
+          <div><label class="f-lbl">Presence</label><input id="cPres" type="number" step="0.5" min="0" max="10" value="5.5" class="input" /></div>
+          <div><label class="f-lbl">FX / Rev</label><input id="cRev" type="number" step="0.5" min="0" max="10" value="3.2" class="input" /></div>
+        </div>
+        <button type="submit" class="btn btn-amber" style="width:100%;padding:11px">Save &amp; Open Pedal Dials</button>
+      </form>
+    </div>
+  </div>
+
+  <div id="toast" class="toast hidden">Done</div>
+
+  <script>
+    const GUITAR_TYPES = [
+      { id: 'hss', name: 'HSS Strat (Pacifica / Superstrat)', inst: 'guitar', o: { g:0, b:0, m:0, t:0 }, note: 'Balanced reference. Pos 1 for crunch/lead, Pos 4 for clean/funk sparkle, Pos 5 for warm blues.' },
+      { id: 'sss', name: 'Stratocaster (SSS Single-Coil)', inst: 'guitar', o: { g:0.8, b:1.0, m:0.5, t:-0.8 }, note: 'Brighter & lower output: +0.8 Gain, +1.0 Bass, -0.8 Treble.' },
+      { id: 'hh', name: 'Les Paul / Dual Humbucker (HH)', inst: 'guitar', o: { g:-0.6, b:-0.8, m:0.4, t:0.8 }, note: 'Thicker & hotter: -0.6 Gain, -0.8 Bass, +0.8 Treble.' },
+      { id: 'prs_ce24', name: 'PRS SE CE 24 (85/15 S, Coil-Split)', inst: 'guitar', o: { g:-0.3, b:-0.3, m:0.4, t:0.5 }, note: 'Snappy bolt-on maple neck + 85/15 S humbuckers: trim Gain -0.3 & Bass -0.3, push Mid +0.4 & Treble +0.5. Pull tone knob for coil-split cleans!' },
+      { id: 'tele', name: 'Telecaster (Twang SS)', inst: 'guitar', o: { g:0.5, b:1.0, m:0.5, t:-1.2 }, note: 'Sharp bridge highs: +1.0 Bass, -1.2 Treble.' },
+      { id: 'hollow', name: 'Hollowbody / ES-335', inst: 'guitar', o: { g:-1.0, b:-1.0, m:0.3, t:0.5 }, note: 'Trim Bass -1.0 and Gain -1.0 to avoid stage feedback.' },
+      { id: 'active', name: 'Active / Hot Rail Metal', inst: 'guitar', o: { g:-1.2, b:-0.5, m:0.5, t:-0.3 }, note: 'Hot pickups hit preamp harder: dial Gain -1.2 for tight mutes.' },
+      { id: 'jbass', name: 'J-Bass (4/5-String)', inst: 'bass', o: { g:0, b:0, m:0.3, t:0 }, note: 'Neck solo for P-style warmth, both full for slap, 60/40 bridge for rock growl.' },
+      { id: 'pbass', name: 'P-Bass (Split-Coil)', inst: 'bass', o: { g:0.3, b:0.5, m:0.6, t:-0.8 }, note: 'Thick low-mid thump; bump treble slightly if using a pick.' },
+      { id: 'activebass', name: 'Active / Humbucker Bass', inst: 'bass', o: { g:-0.5, b:-0.6, m:0.2, t:-0.4 }, note: 'Keep onboard bass preamp near flat/detent first.' }
+    ];
+
+    const RIGS = [
+      { id: 'me90', name: 'BOSS ME-90', tip: 'Knobs run 0–99 (hold EDIT while turning to view exact number). Set rear switch to LINE for PA/mixer.' },
+      { id: 'ge150', name: 'Mooer GE150 Pro', tip: 'Put CAB IR after AMP. Set Low Cut ~90 Hz (guitar) / 42 Hz (bass) & High Cut ~7.4 kHz.' },
+      { id: 'valeton', name: 'Valeton GP-200', tip: 'Use NR lightly + TS/Green OD with low drive to tighten rock/metal.' },
+      { id: 'hd500x', name: 'Line 6 POD HD500X', tip: 'Use SM57 Off-Axis or Royer 121 cab mic for smooth highs. Pair dual signal paths or Dynamic Delay (2290) + Tube Comp for big stereo leads.' },
+      { id: 'helix', name: 'Line 6 Helix / HX Stomp', tip: 'Add a Low/High Cut block at the end for smooth direct PA sound.' },
+      { id: 'qc', name: 'Neural DSP Quad Cortex', tip: 'Blend SM57 + R121 cab mics for studio-ready live projection.' },
+      { id: 'ampero', name: 'Hotone Ampero II', tip: 'Save separate global EQ presets for PA vs guitar amp.' },
+      { id: 'zoom', name: 'Zoom G6 / G2 Four / B6', tip: 'Watch input meter clipping and keep ZNR threshold moderate.' },
+      { id: 'nux', name: 'NUX MG-30 / MG-300', tip: 'Match Output Mode (Studio Direct vs Combo/Stack) to your speaker.' },
+      { id: 'mvave', name: 'M-VAVE Tank-G / B / Pro', tip: 'Keep AMP Gain slightly lower for clarity on outdoor PA speakers.' },
+      { id: 'amp', name: 'Real Amp & Pedals', tip: 'Stack drive pedals lightest to heaviest; mod, delay & reverb last.' }
+    ];
+
+    const AMPS = {
+      cleanUS:   { label: 'Fender Twin / Deluxe', hd500x: 'Blackface Dbl Nrm / Lux Nrm', me90: 'TWIN COMBO (Type 7)', ge150: '65 USTW / 65US DX', valeton: 'Dark Twin / DLX', helix: 'US Double Nrm', qc: 'US Twin Clean', ampero: 'US Twin', zoom: 'FD TWNR', nux: 'Twin RVB', mvave: 'Clean US' },
+      chimeUK:   { label: 'Vox AC30 Chime', hd500x: 'Class A-30 TB (Vox AC30)', me90: 'DIAMOND (Type 9)', ge150: 'UK30 OD (AC30)', valeton: 'FOXY 30TB', helix: 'Essex A30', qc: 'UK C30', ampero: 'UK 30', zoom: 'UK 30A', nux: 'Class A30', mvave: 'British Chime' },
+      tweed:     { label: 'Fender Bassman / Tweed', hd500x: 'Tweed B-Man Nrm (Bassman)', me90: 'TWEED COMBO (Type 8)', ge150: 'US BLUES CL/OD', valeton: 'Bellman 59N', helix: 'Tweed Blues Nrm', qc: 'US Tweed', ampero: 'Tweed Bassman', zoom: 'FD BASSMAN', nux: 'Tweed', mvave: 'Warm Tweed' },
+      plexi:     { label: 'Marshall 1959 Plexi', hd500x: 'Plexi Lead 100 Brt', me90: 'BRIT STACK (Type 10)', ge150: 'PLX 100', valeton: 'Brit 1959', helix: 'Brit Plexi Nrm', qc: 'Brit Plexi 100', ampero: 'Brit Plexi', zoom: 'MS 1959', nux: 'Plexi 100', mvave: 'Classic Brit' },
+      jcm:       { label: 'Marshall JCM800 / SLO', hd500x: 'Brit J-800 / Solo-100 OD', me90: 'X-CRUNCH / X-HI GAIN', ge150: 'J800 / SLOW100 DS', valeton: 'Brit 800', helix: 'Brit 2204', qc: 'Brit 2203', ampero: 'Brit 800', zoom: 'MS 800', nux: 'Brit 800', mvave: 'Hot Brit Stack' },
+      modernHi:  { label: 'Mesa Recto / 5150', hd500x: 'Treadplate / Angel F-Ball', me90: 'RECTI STACK (Type 11)', ge150: 'TRI REC DS / P5050 DS', valeton: 'Cali Dual / EV51', helix: 'PV Panama / Recti', qc: 'EVH 5150 / Recto', ampero: 'Recto / EV51', zoom: 'RECT ORG', nux: 'Recto', mvave: 'Modern Hi-Gain' },
+      jcClean:   { label: 'Roland JC-120', hd500x: 'Jazz Rivet (JC-120 Pack)', me90: 'NATURAL (Type 1) / JC-120', ge150: 'JAZZ 120', valeton: 'J-120 CL', helix: 'Jazz Rivet 120', qc: 'Roland JC Clean', ampero: 'Jazz Clean', zoom: 'JC-120', nux: 'Jazz Clean', mvave: 'Crystal Clean' },
+      svtBass:   { label: 'Ampeg SVT Bass', hd500x: 'Flip Top (Higher Drive)', me90: 'TWEED COMBO (Low Gain)', ge150: 'AM SVT / Warm Clean', valeton: 'SVT Bass', helix: 'SV Beast Nrm', qc: 'Ampeg SVT-CL', ampero: 'SVT Bass', zoom: 'AM SVT', nux: 'AG SVT', mvave: 'SVT Tube Bass' },
+      b15Bass:   { label: 'Ampeg B-15 Vintage', hd500x: 'Flip Top (B-15NF Portaflex)', me90: 'NATURAL (Warm)', ge150: 'B-15 Vintage', valeton: 'B-15 Bass', helix: 'Flip Top', qc: 'Ampeg B-15', ampero: 'B-15 Bass', zoom: 'B-15', nux: 'B-15 Bass', mvave: 'Vintage B-15' },
+      modernBass:{ label: 'Modern Clean / GK Bass', hd500x: 'Flip Top (Clean / Flat EQ)', me90: 'NATURAL (Flat EQ)', ge150: 'Clean Preamp / JAZZ 120', valeton: 'Modern Bass DI', helix: 'Agua 51 / GK', qc: 'Clean Bass DI', ampero: 'Clean Bass DI', zoom: 'GK Bass', nux: 'GK Bass', mvave: 'Clean DI Bass' }
+    };
+
+    const PEDALS = {
+      me90:    { gate:'NS (Noise Suppressor)', comp:'COMP/FX1: COMP', ts:'OD/DS: T-SCREAM', blues:'OD/DS: BLUES OD', rat:'OD/DS: RAT DS', fuzz:'OD/DS: MUFF FUZZ', eq:'EQ/FX2: EQ', cho:'MOD: CHORUS', wah:'COMP/FX1: T.WAH UP', slap:'DELAY: ANALOG (Slap)', adly:'DELAY: ANALOG', ddly:'DELAY: STANDARD', r_room:'REVERB: ROOM', r_spr:'REVERB: SPRING', r_hall:'REVERB: HALL', bcomp:'COMP/FX1: COMP', bdrv:'OD/DS: BLUES OD', bfuzz:'OD/DS: MUFF FUZZ' },
+      ge150:   { gate:'NS: NOISE KILLER', comp:'FX/COMP: Optical Comp', ts:'DS/OD: 808 (TS808)', blues:'DS/OD: Blues Mood', rat:'DS/OD: Black Rat', fuzz:'DS/OD: Big Fuzz', eq:'EQ: 5-Band EQ', cho:'MOD: Stereo Chorus', wah:'FX/COMP: Auto Wah', slap:'DELAY: TAPE (Slap)', adly:'DELAY: ANALOG', ddly:'DELAY: DIGITAL', r_room:'REVERB: ROOM', r_spr:'REVERB: SPRING', r_hall:'REVERB: HALL', bcomp:'FX/COMP: Opto Comp', bdrv:'DS/OD: 808 (Low)', bfuzz:'DS/OD: Big Fuzz' },
+      valeton: { gate:'NR: Smart Gate', comp:'COMP: Ross / Opto', ts:'DRV: Green OD (808)', blues:'DRV: Blues OD / Penesas', rat:'DRV: Rodent (RAT)', fuzz:'DRV: Big Pie (Muff)', eq:'EQ: Guitar/Bass EQ', cho:'MOD: G-Chorus', wah:'MOD: Touch Wah', slap:'DLY: Tape (Slap)', adly:'DLY: Analog', ddly:'DLY: Pure Digital', r_room:'RVB: Room', r_spr:'RVB: Spring', r_hall:'RVB: Hall', bcomp:'COMP: Opto', bdrv:'DRV: Force / Bass Drv', bfuzz:'DRV: Big Pie' },
+      hd500x:  { gate:'Noise Gate / Hard Gate', comp:'Tube Comp (LA-2A) / Red Comp', ts:'Screamer (Ibanez TS)', blues:'Tube Drive', rat:'Classic Dist (RAT)', fuzz:'Fuzz Pi (Big Muff)', eq:'Parametric / Graphic EQ', cho:'Analog Chorus / Tri Chorus', wah:'Tron Up/Down (Mutron)', slap:'Tape Echo (EP-3)', adly:'Analog Echo (DM2)', ddly:'Dynamic Delay (TC 2290)', r_room:'Room', r_spr:"'63 Spring", r_hall:'Hall', bcomp:'Tube Comp (LA-2A)', bdrv:'Tube Drive (Low)', bfuzz:'Fuzz Pi' },
+      helix:   { gate:'Noise Gate', comp:'LA Studio Comp', ts:'Scream 808', blues:'Minotaur / Heir', rat:'Vermin Dist', fuzz:'Triangle Fuzz', eq:'Parametric EQ', cho:'70s / Trinity Chorus', wah:'Mutant Filter', slap:'Transistor Tape', adly:'Bucket Brigade', ddly:'Simple Delay', r_room:'Dynamic Room', r_spr:"'63 Spring", r_hall:'Dynamic Hall', bcomp:'LA Studio Comp', bdrv:'ZeroAmp Bass DI', bfuzz:'Obsidian 7000' },
+      qc:      { gate:'Adaptive Gate', comp:'Opto Comp', ts:'Chief OD808', blues:'Myth Drive', rat:'Rodent Dist', fuzz:'Soviet Fuzz', eq:'Parametric EQ-8', cho:'DC-2W Chorus', wah:'Env Filter', slap:'Tape Delay', adly:'Analog BBD', ddly:'Ping-Pong Delay', r_room:'Room Reverb', r_spr:'Spring Reverb', r_hall:'Hall Reverb', bcomp:'Opto Bass Comp', bdrv:'B7K Microtubes', bfuzz:'Woolly Fuzz' },
+      ampero:  { gate:'NR: Gate', comp:'DYN: Opto Comp', ts:'DRV: Green Drive', blues:'DRV: Blue Drive', rat:'DRV: Black Mouse', fuzz:'DRV: Red Fuzz', eq:'EQ: 10-Band EQ', cho:'MOD: Classic Chorus', wah:'MOD: Touch Wah', slap:'DLY: Mag Echo', adly:'DLY: Analog Echo', ddly:'DLY: Digital Delay', r_room:'RVB: Room', r_spr:'RVB: Spring', r_hall:'RVB: Hall', bcomp:'DYN: Bass Opto', bdrv:'DRV: Bass Preamp OD', bfuzz:'DRV: Bass Fuzz' },
+      zoom:    { gate:'ZNR Gate', comp:'OptComp', ts:'TS Drive', blues:'RC Boost / Blues', rat:'RATT', fuzz:'Ny Muff', eq:'ParaEQ', cho:'StereoCho', wah:'AutoWah', slap:'TapeEcho', adly:'AnalogDly', ddly:'StereoDly', r_room:'Room', r_spr:'Spring', r_hall:'Hall', bcomp:'OptComp', bdrv:'BassDRV', bfuzz:'Fuzz' },
+      nux:     { gate:'GATE', comp:'CMP: Rose Comp', ts:'EFX: TS-808', blues:'EFX: Morning Drive', rat:'EFX: Dist One', fuzz:'EFX: Muff Fuzz', eq:'EQ: 6-Band', cho:'MOD: ST.Chorus', wah:'MOD: Touch Wah', slap:'DLY: Tape', adly:'DLY: Analog', ddly:'DLY: Digital', r_room:'RVB: Room', r_spr:'RVB: Spring', r_hall:'RVB: Hall', bcomp:'CMP: Opto', bdrv:'EFX: Bass OD', bfuzz:'EFX: Bass Fuzz' },
+      mvave:   { gate:'NOISE GATE', comp:'COMP', ts:'OD (Warm Boost)', blues:'OD (Light Blues)', rat:'DIST (Mid Crunch)', fuzz:'FUZZ', eq:'3-Band EQ', cho:'MOD: Chorus', wah:'MOD: Auto-Wah', slap:'DELAY: Short Slap', adly:'DELAY: Analog', ddly:'DELAY: Digital', r_room:'REVERB: Room', r_spr:'REVERB: Spring', r_hall:'REVERB: Hall', bcomp:'COMP', bdrv:'DRIVE (Bass Grit)', bfuzz:'FUZZ (Bass)' },
+      amp:     { gate:'Noise Gate (NS-2)', comp:'Compressor Pedal', ts:'Ibanez TS9 / TS808', blues:'Boss BD-2', rat:'ProCo RAT', fuzz:'EHX Big Muff Pi', eq:'Boss GE-7 EQ', cho:'Boss CE-2 Chorus', wah:'Auto-Wah / Q-Tron', slap:'Tape Echo', adly:'Carbon Copy Delay', ddly:'Boss DD-8 Delay', r_room:'Room Reverb', r_spr:'Spring Reverb', r_hall:'Hall Reverb', bcomp:'Bass Comp Pedal', bdrv:'SansAmp Bass DI', bfuzz:'Bass Big Muff' }
+    };
+
+    const GENRES = ['All','Alternative','Rock','Pop-Rock','Clean','Funk','Blues','Ballad','Metal','Fuzz','Jazz','Neo-Soul','Shoegaze','Punk','Country','Reggae','Dangdut','Acoustic'];
+
+    const BUILTIN_TONES = [
+      { id:'g-altclean', name:'Clean Alternative Rock', ref:'Paramore / Foo Fighters / Incubus / NOAH', inst:'guitar', genre:'Alternative', amp:'chimeUK', cab:'2x12 Blue Alnico', od:'Blues OD (optional chorus push)', fx:'Comp + Chorus + Dot 8 Delay (375 ms) + Hall', pickup:'Pos 4 (Neck+Mid) or Pos 5 (Neck) for clean verse; Bridge Humbucker when kicking on BLUES OD for chorus.', tip:'On BOSS ME-90, hold EDIT while turning knobs to read 0–99. Set rear Gt. AMP/LINE switch to LINE for PA/mixer. Swap DIAMOND for TWIN COMBO for Fender sparkle.', k:{gain:3.2,bass:4.5,mid:6.2,treble:6.8,presence:5.8,reverb:3.2} },
+      { id:'g-kejora', name:'90s Malay Rock Lead', ref:'Search — "Kejora" style', inst:'guitar', genre:'Rock', amp:'jcm', cab:'4x12 V30 / Greenback', od:'TS Boost (Drive 2.5, Level 7.0)', fx:'Analog Delay (400 ms) + Plate/Hall', pickup:'Bridge Humbucker (Pos 1) for solo bite; Neck for melodic bends.', tip:'Keep delay feedback low (~3.0) so fast vocal bends stay crisp outdoors.', k:{gain:7.5,bass:4.5,mid:7.0,treble:6.5,presence:6.0,reverb:3.5} },
+      { id:'g-wings', name:'Classic Rock Anthem', ref:'Wings / Lefthanded style', inst:'guitar', genre:'Rock', amp:'plexi', cab:'4x12 Greenback', od:'Light OD Push', fx:'Room Reverb', pickup:'Bridge Humbucker (volume 10 riff, 7 verse).', tip:'Strong mids (7.2) carry effortlessly during outdoor busking.', k:{gain:6.2,bass:5.0,mid:7.2,treble:6.2,presence:5.8,reverb:2.6} },
+      { id:'g-decode', name:'Alt-Rock Crunch', ref:'Paramore — "Decode" style', inst:'guitar', genre:'Alternative', amp:'modernHi', cab:'4x12 V30', od:'Optional Tight Boost', fx:'Short Room Reverb', pickup:'Bridge Humbucker (Pos 1), Tone knob at 10.', tip:'Pull bass to 4.0 so big power chords leave room for bass and kick.', k:{gain:6.8,bass:4.0,mid:6.5,treble:7.0,presence:6.5,reverb:2.0} },
+      { id:'g-creep', name:'Radiohead — "Creep"', ref:'Radiohead — Clean Shimmer & Crunchy Chorus', inst:'guitar', genre:'Alternative', amp:'chimeUK', cab:'2x12 Blue Alnico (or 4x12)', od:'RAT / Shredmaster Distortion (Chorus ON)', fx:'Comp + Chorus (Optional) + Spring/Hall Rev', pickup:'Neck/Pos 4 clean for verse; kick Distortion ON + Bridge Humbucker for the iconic "ca-chunk" chorus hits.', tip:'On clean verse keep AC30/Twin crisp with mild reverb; for the explosive chorus slam the strings hard with mid-focused distortion (Drive 7.8, Mid 6.4).', k:{gain:7.6,bass:5.4,mid:6.4,treble:7.0,presence:6.2,reverb:3.6} },
+      { id:'g-stevevai', name:'Steve Vai — "For The Love Of God"', ref:'Steve Vai — Liquid Singing JEM Lead', inst:'guitar', genre:'Rock', amp:'jcm', cab:'4x12 V30 (SM57 + R121)', od:'TS Boost (Drive 3.0, Level 7.8)', fx:'Comp + Chorus + Dot 8 Delay (420 ms, Feedback 4.5) + Hall', pickup:'Bridge Humbucker for soaring harmonics; switch to Neck for fluid legato & weeping bends.', tip:'High singing sustain with warm upper-mids (Mid 7.2). Use stereo/long delay (~420 ms) and Hall reverb so single held notes float forever.', k:{gain:8.2,bass:4.8,mid:7.2,treble:6.8,presence:6.5,reverb:5.2} },
+      { id:'g-buriedalive', name:'Avenged Sevenfold — "Buried Alive"', ref:'A7X — Clean Intro to Heavy Metal Riff', inst:'guitar', genre:'Metal', amp:'modernHi', cab:'4x12 V30 (Tight Modern)', od:'TS Boost (Drive 1.2, Level 8.2)', fx:'Noise Gate + Short Delay (320 ms solo) + Hall', pickup:'Neck/Pos 4 for haunting clean arpeggio intro; Bridge Humbucker/Hot Rail for heavy riff & solo.', tip:'Roll guitar volume to 5–6 or switch to clean patch for the intro. For the heavy breakdown engage Gate + TS Boost and keep bass tight at 4.5.', k:{gain:8.4,bass:4.5,mid:6.0,treble:7.2,presence:7.0,reverb:3.2} },
+      { id:'g-tearsdontfall', name:'BFMV — "Tears Don\'t Fall"', ref:'Bullet For My Valentine — Melodic Metalcore', inst:'guitar', genre:'Metal', amp:'modernHi', cab:'4x12 Mesa V30 (Drop C Tight)', od:'TS Boost (Drive 0.8, Level 8.5)', fx:'Tight Noise Gate + Short Delay (300 ms solo)', pickup:'High-output Bridge Humbucker (Drop C / Standard tuning).', tip:'Classic 2000s metalcore recipe: Drive near 0 & Level high on the Tube Screamer to tighten low-end chugs. Keep reverb low so double-time riffs stay razor sharp.', k:{gain:7.8,bass:4.2,mid:5.4,treble:7.5,presence:7.4,reverb:1.8} },
+      { id:'g-noah', name:'NOAH — "Menunggumu"', ref:'NOAH — Modern Indo Pop-Rock', inst:'guitar', genre:'Pop-Rock', amp:'chimeUK', cab:'2x12 Blue Alnico', od:'Light OD (optional)', fx:'Chorus + Dot 8 Delay + Hall', pickup:'Pos 4 or Neck for verse; Bridge for chorus.', tip:'Ride guitar volume knob (6 verse / 10 chorus) on one patch.', k:{gain:4.8,bass:5.0,mid:6.0,treble:6.8,presence:5.5,reverb:4.0} },
+      { id:'g-freak', name:'Fuzz-Tinged Alt-Rock', ref:'Dexter & The Moonrocks — "Freakin\' Out"', inst:'guitar', genre:'Fuzz', amp:'tweed', cab:'4x12 / 2x12', od:'Big Muff Fuzz', fx:'Spring Reverb', pickup:'Bridge Humbucker for thick chorus; Single-coil for verse.', tip:'Keep fuzz tone around 6.2 so chords remain readable live.', k:{gain:8.0,bass:6.0,mid:5.5,treble:6.2,presence:5.0,reverb:3.0} },
+      { id:'g-st12', name:'Melodic Pop-Melayu Clean', ref:'ST12 — "Putri Iklan" style', inst:'guitar', genre:'Ballad', amp:'cleanUS', cab:'2x12 US Clean', od:'None', fx:'Comp + Chorus + Hall Reverb', pickup:'Neck Single-Coil (Pos 5) or Pos 4.', tip:'Gentle compression evens out plucked ballad arpeggios.', k:{gain:2.2,bass:5.0,mid:5.5,treble:6.8,presence:5.8,reverb:4.5} },
+      { id:'g-petrucci-lead', name:'John Petrucci Liquid Lead', ref:'Dream Theater — Mesa Mark IIC+ / JP-2C Lead', inst:'guitar', genre:'Metal', amp:'modernHi', cab:'4x12 Mesa V30 (SM57 + R121)', od:'TS Boost (Drive 1.0, Level 7.8 — Optional)', fx:'Comp + Tri Chorus + Dynamic Delay (380 ms) + Hall', pickup:'Bridge Humbucker (e.g. PRS SE CE 24 85/15 S or LiquiFire/Crunch Lab); switch to Neck for fast legato runs.', tip:'Classic JP "pulling" mids: keep Gain strong (8.4), Bass tight (4.2), and use Dynamic/Stereo Delay around 380 ms with low mix (22–28%) so fast alternate picking stays crystal clear.', k:{gain:8.4,bass:4.2,mid:6.6,treble:7.2,presence:6.8,reverb:3.6} },
+      { id:'g-petrucci-rhythm', name:'John Petrucci Prog Rhythm', ref:'Dream Theater — Tight Mark-Series Chug', inst:'guitar', genre:'Metal', amp:'modernHi', cab:'4x12 Mesa V30 (SM57 On-Axis)', od:'TS Boost (Drive 0.8, Level 8.2)', fx:'Tight Noise Gate + Graphic EQ (V-shape) + Dry', pickup:'Bridge Humbucker with heavy pick (1.0–1.5 mm) for percussive palm mutes.', tip:'Cut sub-bass below 90 Hz and keep reverb off/minimal. Slight 750 Hz dip on the EQ gives that huge tight Dream Theater wall of sound.', k:{gain:7.6,bass:4.0,mid:4.6,treble:7.4,presence:7.6,reverb:1.0} },
+      { id:'g-syn', name:'Modern Metal Lead', ref:'Avenged Sevenfold — Synyster Gates', inst:'guitar', genre:'Metal', amp:'modernHi', cab:'4x12 V30', od:'TS Boost (Drive 1.0, Level 8.2)', fx:'Short Delay (300 ms) + Hall', pickup:'High-output Bridge Humbucker / Hot Rail.', tip:'Tight noise gate + 90 Hz low cut keeps sweep picking razor sharp.', k:{gain:8.8,bass:4.8,mid:5.8,treble:7.4,presence:7.0,reverb:2.8} },
+      { id:'g-chug', name:'Tight Metalcore Chug', ref:'Modern High-Gain Rhythm', inst:'guitar', genre:'Metal', amp:'modernHi', cab:'4x12 V30', od:'TS Boost (Drive 0, Level 8.5)', fx:'Dry / Gate ON', pickup:'Bridge Humbucker with 0.88–1.0 mm pick.', tip:'Lower gain (7.2) hits tighter and heavier in a band mix.', k:{gain:7.2,bass:4.2,mid:4.8,treble:7.0,presence:7.4,reverb:1.0} },
+      { id:'g-funk', name:'Funky Clean Strumming', ref:'Nile Rodgers / Disco Funk', inst:'guitar', genre:'Funk', amp:'cleanUS', cab:'2x12 Bright', od:'None', fx:'Fast Comp + Room Reverb', pickup:'Strat/HSS Pos 4 or Pos 2 for quack.', tip:'Fast compression evens out 16th-note ghost scratches.', k:{gain:1.8,bass:3.8,mid:5.2,treble:7.8,presence:7.2,reverb:2.2} },
+      { id:'g-wah', name:'Envelope Auto-Wah Funk', ref:'Auto-Wah Groove', inst:'guitar', genre:'Funk', amp:'cleanUS', cab:'2x12 US', od:'None', fx:'Comp + Auto-Wah + Room', pickup:'Neck or Pos 4 single-coil.', tip:'Trim low end so wah sweeps cut above bass and keys.', k:{gain:2.5,bass:4.0,mid:6.2,treble:7.4,presence:6.8,reverb:2.0} },
+      { id:'g-blues', name:'Texas Blues Breakup', ref:'SRV / Classic Blues Rock', inst:'guitar', genre:'Blues', amp:'tweed', cab:'2x12 Tweed', od:'Tube Screamer (Drive 4.0)', fx:'Spring Reverb', pickup:'Neck Single-Coil (Pos 5).', tip:'Play soft for clean warmth, dig in for natural grit.', k:{gain:4.8,bass:5.4,mid:6.8,treble:6.2,presence:5.2,reverb:3.8} },
+      { id:'g-mayer', name:'Modern Glassy Blues', ref:'John Mayer — "Slow Dancing"', inst:'guitar', genre:'Blues', amp:'cleanUS', cab:'2x12 US', od:'Light Blues OD', fx:'Spring Reverb', pickup:'Neck (Pos 5) or Pos 4, Tone at 8.', tip:'Slight mid scoop gives woody bell-like sparkle.', k:{gain:3.4,bass:5.6,mid:4.5,treble:6.8,presence:5.8,reverb:4.2} },
+      { id:'g-jazz', name:'Warm Archtop Jazz', ref:'Wes Montgomery / Traditional Jazz', inst:'guitar', genre:'Jazz', amp:'jcClean', cab:'1x12 Warm', od:'None', fx:'Room Reverb', pickup:'Neck pickup, Tone knob rolled down to 3–5.', tip:'Pick near the neck edge with a thick pick or thumb.', k:{gain:1.5,bass:6.2,mid:5.8,treble:3.2,presence:2.8,reverb:3.2} },
+      { id:'g-neosoul', name:'Neo-Soul / R&B Glass', ref:'Mateus Asato / Modern R&B', inst:'guitar', genre:'Neo-Soul', amp:'cleanUS', cab:'2x12 US', od:'None', fx:'Opto Comp + Chorus + Lush Hall', pickup:'Neck / Pos 4, fingerpicked double-stops.', tip:'Lush reverb and compression let chords bloom smoothly.', k:{gain:2.0,bass:5.2,mid:4.8,treble:6.6,presence:6.0,reverb:5.5} },
+      { id:'g-shoegaze', name:'Shoegaze / Ambient Wash', ref:'Post-Rock / Swell Wall', inst:'guitar', genre:'Shoegaze', amp:'chimeUK', cab:'2x12 / 4x12', od:'Fuzz (optional)', fx:'Dot 8 Delay (Feedback 5.5) + Hall', pickup:'Neck / Middle pickup for bloom.', tip:'Try volume swells with high delay feedback.', k:{gain:5.5,bass:5.0,mid:5.2,treble:6.5,presence:6.2,reverb:8.5} },
+      { id:'g-punk', name:'Pop-Punk Power Chord', ref:'Green Day / Blink-182 / Bunkface', inst:'guitar', genre:'Punk', amp:'jcm', cab:'4x12 V30', od:'None', fx:'Dry / Tiny Room', pickup:'Bridge Humbucker, firm downstrokes.', tip:'Stay dry and mid-forward for punchy fast chords.', k:{gain:6.6,bass:4.8,mid:6.8,treble:7.2,presence:6.8,reverb:1.0} },
+      { id:'g-grunge', name:'90s Seattle Grunge', ref:'Nirvana / Pearl Jam', inst:'guitar', genre:'Alternative', amp:'cleanUS', cab:'4x12 / 2x12', od:'RAT / DS-1 Distortion', fx:'Chorus (optional)', pickup:'Bridge Humbucker for chorus.', tip:'Clean verse + stomp distortion on chorus.', k:{gain:7.5,bass:5.6,mid:5.2,treble:6.8,presence:5.8,reverb:2.2} },
+      { id:'g-country', name:'Country Chicken Pickin\'', ref:'Nashville Tele Twang', inst:'guitar', genre:'Country', amp:'cleanUS', cab:'2x12 US', od:'None', fx:'Comp + Slapback (115 ms) + Spring', pickup:'Bridge Single-Coil or Pos 2.', tip:'Slapback echo adds instant Nashville snap.', k:{gain:2.2,bass:4.2,mid:5.8,treble:7.6,presence:7.0,reverb:3.0} },
+      { id:'g-reggae', name:'Reggae Off-Beat Skank', ref:'Roots Reggae Skank', inst:'guitar', genre:'Reggae', amp:'cleanUS', cab:'2x12 US', od:'None', fx:'Spring Reverb', pickup:'Neck or Pos 4 for crisp off-beat chops.', tip:'Cut low end to leave room for deep sub bass.', k:{gain:1.5,bass:3.5,mid:6.0,treble:6.5,presence:5.5,reverb:3.8} },
+      { id:'g-dangdut', name:'Retro Dangdut Rhythm', ref:'Dangdut / Pop Yeh-Yeh', inst:'guitar', genre:'Dangdut', amp:'jcClean', cab:'2x12 Clean', od:'None', fx:'Comp + Slapback (125 ms) + Spring', pickup:'Middle / Pos 2 or Pos 4 single-coil.', tip:'Keep lows trimmed so chops lock with gendang.', k:{gain:1.8,bass:4.0,mid:6.4,treble:7.0,presence:6.0,reverb:2.8} },
+      { id:'g-acoustic', name:'Acoustic Sim / Unplugged', ref:'Electric-to-Acoustic Patch', inst:'guitar', genre:'Acoustic', amp:'jcClean', cab:'Bypass / Direct DI', od:'None', fx:'Opto Comp + Hall Reverb', pickup:'Pos 4 (Neck + Mid).', tip:'Dip 400 Hz slightly for natural acoustic air.', k:{gain:1.0,bass:4.8,mid:4.2,treble:7.2,presence:6.4,reverb:4.2} },
+      // BASS
+      { id:'b-hysteria', name:'Synth-Fuzz Rock Bass', ref:'Muse — "Hysteria" style', inst:'bass', genre:'Fuzz', amp:'svtBass', cab:'8x10 Bass', od:'Parallel Fuzz + Clean DI', fx:'Comp + Fuzz', pickup:'Both J-Bass pickups full + pick + fresh strings.', tip:'Keep clean low-end blended at ~50% under fuzz.', k:{gain:8.5,bass:6.8,mid:7.4,treble:7.2,presence:6.5,reverb:0.8} },
+      { id:'b-rock', name:'Punchy Fingerstyle Rock', ref:'Classic & Alt-Rock Bass', inst:'bass', genre:'Rock', amp:'svtBass', cab:'8x10 Bass', od:'Light tube grit', fx:'Comp 4:1', pickup:'60% Bridge / 40% Neck (J-Bass).', tip:'Boost 400–700 Hz so bass reads on small PA speakers.', k:{gain:4.5,bass:6.2,mid:6.8,treble:5.5,presence:5.0,reverb:0.5} },
+      { id:'b-slap', name:'Funky Slap & Pop', ref:'Modern Funk / Disco Groove', inst:'bass', genre:'Funk', amp:'modernBass', cab:'4x10 + Tweeter', od:'None', fx:'Fast Comp + Mid Scoop', pickup:'Both J-Bass pickups at 100%.', tip:'Fast limiting catches sharp pop spikes.', k:{gain:2.8,bass:7.5,mid:3.0,treble:7.8,presence:7.5,reverb:0.5} },
+      { id:'b-vintage', name:'Warm Vintage Ballad', ref:'Motown / Oldies / Slow Rock', inst:'bass', genre:'Ballad', amp:'b15Bass', cab:'1x15 Vintage', od:'None', fx:'Opto Comp', pickup:'Neck soloed / P-Bass, Tone at 3–5.', tip:'Pluck over the neck edge for warm pillowy lows.', k:{gain:2.2,bass:7.5,mid:5.5,treble:3.0,presence:2.5,reverb:0.6} },
+      { id:'b-punk', name:'Driving Pick Alt-Rock', ref:'Pop-Punk / Blink-182', inst:'bass', genre:'Punk', amp:'svtBass', cab:'8x10 Bass', od:'SansAmp Drive', fx:'Comp', pickup:'Both pickups full, 0.73–0.88 mm pick.', tip:'Light drive cuts beneath distorted rhythm guitars.', k:{gain:6.0,bass:5.8,mid:6.5,treble:7.5,presence:7.0,reverb:0.0} },
+      { id:'b-metal', name:'Modern Metal Clank', ref:'Darkglass / Djent Bass', inst:'bass', genre:'Metal', amp:'modernBass', cab:'4x10 / Blend DI', od:'High-band Clank Drive', fx:'Dual-band Comp', pickup:'5-String Active/Humbucker, stainless strings.', tip:'Keep sub lows clean below 250 Hz.', k:{gain:7.5,bass:6.4,mid:6.8,treble:8.2,presence:8.0,reverb:0.0} },
+      { id:'b-di', name:'Clean Live Busking DI', ref:'All-Purpose Pop / Rock / Dangdut', inst:'bass', genre:'Clean', amp:'modernBass', cab:'Bypass / Direct DI', od:'None', fx:'HPF 40 Hz + Gentle Comp', pickup:'Balanced pickups, Tone at 7.', tip:'40 Hz high-pass protects portable busking speakers.', k:{gain:2.0,bass:6.0,mid:5.8,treble:5.5,presence:5.0,reverb:0.0} },
+      { id:'b-reggae', name:'Deep Reggae / Dub Sub', ref:'Roots Reggae / Dub', inst:'bass', genre:'Reggae', amp:'b15Bass', cab:'1x15 Vintage', od:'None', fx:'Soft Limiter', pickup:'Neck 100%, Tone at 0–2.', tip:'Mute notes cleanly for bouncy dub groove.', k:{gain:1.5,bass:8.8,mid:4.5,treble:2.0,presence:1.5,reverb:0.4} },
+      { id:'b-jazz', name:'Smooth Jazz / Fretless', ref:'Fusion / Jaco-inspired', inst:'bass', genre:'Jazz', amp:'modernBass', cab:'2x10 / 4x10', od:'None', fx:'Light Chorus', pickup:'Bridge pickup 80–100%.', tip:'Pluck over bridge pickup for expressive midrange.', k:{gain:2.2,bass:5.4,mid:7.6,treble:5.2,presence:4.8,reverb:1.8} },
+      { id:'b-dangdut', name:'Classic Dangdut Bass', ref:'Indo / Malay Dangdut', inst:'bass', genre:'Dangdut', amp:'b15Bass', cab:'1x15 Vintage', od:'None', fx:'Tight Comp', pickup:'Neck 70% / Bridge 30%, fingerstyle.', tip:'Punch cleanly around 80–120 Hz with the kick.', k:{gain:2.0,bass:7.2,mid:5.6,treble:4.2,presence:3.8,reverb:0.0} }
+    ];
+
+    const KNOBS = [
+      { key:'gain', lbl:'Gain' },
+      { key:'bass', lbl:'Bass' },
+      { key:'mid', lbl:'Mid' },
+      { key:'treble', lbl:'Treble' },
+      { key:'presence', lbl:'Pres.' },
+      { key:'reverb', lbl:'FX/Rev' }
+    ];
+
+    // State
+    const load = (k, fb) => { try { const r = localStorage.getItem(k); return r ? JSON.parse(r) : fb; } catch(e) { return fb; } };
+    const save = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch(e) {} };
+
+    let favs = new Set(load('tfp_favs', []));
+    let customTones = load('tfp_custom', []);
+    let rigId = load('tfp_rig', 'me90');
+    let gTypeId = load('tfp_gtype', 'hss');
+    let fState = { inst:'all', genre:'All', q:'', onlyFav:false };
+    let activeTone = null, liveK = null;
+    let audioCtx = null, isPlaying = false, stopT = null;
+
+    const allTones = () => [...customTones, ...BUILTIN_TONES];
+    const esc = s => String(s||'').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
+    const f1 = v => Number(v).toFixed(1).replace(/\.0$/,'');
+    const clamp = v => Math.max(0, Math.min(10, Math.round(v*2)/2));
+    const toDb = v => { const d = Math.round(((v-5)*1.4)*2)/2; return (d>0?'+':'') + f1(d) + ' dB'; };
+
+    let toastT = null;
+    function toast(msg) {
+      const el = document.getElementById('toast');
+      el.textContent = msg; el.classList.remove('hidden');
+      clearTimeout(toastT); toastT = setTimeout(() => el.classList.add('hidden'), 2200);
+    }
+
+    // Build Pedal Blocks with realistic musical values!
+    function buildPedals(tone, k, rId) {
+      const p = PEDALS[rId] || PEDALS.me90;
+      const arch = AMPS[tone.amp] || AMPS.plexi;
+      const isBass = tone.inst === 'bass';
+      const odStr = (tone.od || '').toLowerCase();
+      const fxStr = (tone.fx || '').toLowerCase();
+      const g = Number(k.gain), b = Number(k.bass), m = Number(k.mid), tr = Number(k.treble), pr = Number(k.presence), rv = Number(k.reverb);
+      const isME = rId === 'me90';
+      const dv = v => isME ? `${Math.round(v*9.9)} (${f1(v)})` : f1(v);
+      const blocks = [];
+
+      // 1. GATE
+      const gateOn = g >= 6.2 || tone.genre === 'Metal' || tone.genre === 'Fuzz';
+      blocks.push({ cat:'GATE', name:p.gate, st: gateOn ? 'ON' : 'OFF', params:[
+        { l:'Threshold', v: gateOn ? (g>=8?'6.0':'4.2') : '1.8', f: gateOn ? (g>=8?0.6:0.42) : 0.18 },
+        { l:'Decay', v: tone.genre==='Metal' ? '2.4' : '4.6', f: tone.genre==='Metal' ? 0.24 : 0.46, sub: tone.genre==='Metal'?'Fast':'Smooth' },
+        { l:'Mode', v: tone.genre==='Metal' ? 'Hard' : 'Soft', f: tone.genre==='Metal' ? 0.85 : 0.4 }
+      ]});
+
+      // 2. COMP
+      const compOn = isBass || ['Alternative','Clean','Funk','Ballad','Neo-Soul','Country','Dangdut','Acoustic','Pop-Rock'].includes(tone.genre) || fxStr.includes('comp');
+      const sq = tone.genre === 'Funk' || tone.genre === 'Country';
+      blocks.push({ cat:'COMP', name: isBass ? p.bcomp : p.comp, st: compOn ? 'ON' : 'OPT', params:[
+        { l: isBass?'Ratio':'Sustain', v: sq?'6.8':(tone.id==='g-altclean'?'4.0':isBass?'5.4':'4.2'), f: sq?0.68:isBass?0.54:0.42, sub: sq?'6:1':isBass?'4:1':'3:1' },
+        { l:'Attack', v: sq?'12ms':(tone.id==='g-altclean'?'55':'25ms'), f: sq?0.3:0.55 },
+        { l:'Level', v: sq?'6.2':(tone.id==='g-altclean'?'58':'5.8'), f: 0.58 }
+      ]});
+
+      // 3. OD / DIST / FUZZ
+      let dSt = 'OFF', dName = isBass ? p.bdrv : p.ts, dG = 2.5, dT = 5.8, dL = 6.5;
+      if (odStr.includes('fuzz') || tone.genre === 'Fuzz') {
+        dSt='ON'; dName = isBass ? p.bfuzz : p.fuzz; dG = Math.max(6.2, Math.min(9.5, g)); dT = 6.2; dL = 6.8;
+      } else if (odStr.includes('rat')) {
+        dSt='ON'; dName = p.rat; dG = Math.min(9.0, g); dT = 5.8; dL = 6.6;
+      } else if (odStr.includes('sansamp') || odStr.includes('clank') || (isBass && g >= 5.2)) {
+        dSt='ON'; dName = p.bdrv; dG = Math.min(8.2, g); dT = tr; dL = 6.4;
+      } else if (odStr.includes('ts') || odStr.includes('boost') || (g >= 6.8 && !isBass)) {
+        dSt='ON'; dName = p.ts; const tb = odStr.includes('drive 0') || odStr.includes('drive 1'); dG = tb?1.0:2.6; dT = 6.0; dL = tb?8.2:7.0;
+      } else if (odStr.includes('od') || odStr.includes('blues') || (g >= 3.4 && !isBass)) {
+        dSt = odStr.includes('optional') ? 'OPT' : 'ON'; dName = p.blues; dG = tone.id==='g-altclean'?3.5:Math.max(1.8,g*0.65); dT = 5.8; dL = 6.5;
+      }
+      blocks.push({ cat:'OD / DS', name:dName, st:dSt, params: isBass
+        ? [{ l:'Drive', v:f1(dG), f:dG/10 }, { l:'Tone', v:f1(dT), f:dT/10 }, { l:'Blend', v:'55%', f:0.55 }, { l:'Level', v:f1(dL), f:dL/10 }]
+        : [{ l:'Drive', v:f1(dG), f:dG/10 }, { l:'Tone', v:f1(dT), f:dT/10 }, { l:'Level', v:f1(dL), f:dL/10 }]
+      });
+
+      // 4. AMP (Always ON)
+      blocks.push({ cat:'AMP', name: arch[rId] || arch.label, st:'ON', params:[
+        { l:'Gain', v: isME?`${Math.round(g*10)}`:f1(g), f:g/10, sub: isME?'0–99':'' },
+        { l:'Bass', v: isME?`${Math.round(b*10)}`:f1(b), f:b/10, sub: isME?'0–99':'' },
+        { l:'Mid',  v: isME?`${Math.round(m*10)}`:f1(m), f:m/10, sub: isME?'0–99':'' },
+        { l:'Treble', v: isME?`${Math.round(tr*10)}`:f1(tr), f:tr/10, sub: isME?'0–99':'' },
+        { l:'Pres.', v: isME?`${Math.round(pr*10)}`:f1(pr), f:pr/10 },
+        { l:'Level', v: isME?'70':'6.8', f:0.7 }
+      ]});
+
+      // 5. CAB / IR
+      const bypass = (tone.cab||'').toLowerCase().includes('bypass');
+      blocks.push({ cat:'CAB / IR', name: tone.cab || (isBass?'4x10 Bass IR':'2x12/4x12 IR'), st: bypass?'OFF':'ON', params: bypass
+        ? [{ l:'Direct DI', v:'ON', f:1 }, { l:'Low Cut', v:'40Hz', f:0.25 }, { l:'Level', v:'7.2', f:0.72 }]
+        : [{ l:'Low Cut', v:isBass?'42Hz':'90Hz', f:isBass?0.2:0.35 }, { l:'High Cut', v:isBass?'5.5k':'7.4k', f:isBass?0.55:0.74 }, { l:'Level', v:'7.5', f:0.75 }]
+      });
+
+      // 6. EQ
+      const eqOn = ['Metal','Funk','Acoustic','Jazz','Reggae'].includes(tone.genre);
+      blocks.push({ cat:'EQ', name:p.eq, st: eqOn?'ON':'OPT', params:[
+        { l:isBass?'80Hz':'120Hz', v:toDb(b), f:(b/10) },
+        { l:isBass?'700Hz':'900Hz', v:toDb(m), f:(m/10) },
+        { l:isBass?'4kHz':'5kHz', v:toDb(tr), f:(tr/10) },
+        { l:'Level', v:'0 dB', f:0.5 }
+      ]});
+
+      // 7. MOD
+      if (fxStr.includes('wah')) {
+        blocks.push({ cat:'MOD', name:p.wah, st:'ON', params:[
+          { l:'Sens', v:'6.4', f:0.64 }, { l:'Peak/Q', v:'5.8', f:0.58 }, { l:'Mix', v:'85%', f:0.85 }
+        ]});
+      } else {
+        const choOn = fxStr.includes('chorus') && tone.id !== 'g-altclean';
+        const choOpt = tone.id === 'g-altclean' || ['Pop-Rock','Ballad','Neo-Soul'].includes(tone.genre);
+        blocks.push({ cat:'MOD', name:p.cho, st: choOn?'ON':(choOpt?'OPT':'OFF'), params:[
+          { l:'Rate', v: isME?'25':'1.4Hz', f:0.25 },
+          { l:'Depth', v: isME?'35':'3.5', f:0.35 },
+          { l:'Mix', v:'30%', f:0.30 }
+        ]});
+      }
+
+      // 8. DELAY
+      if (fxStr.includes('slap')) {
+        blocks.push({ cat:'DELAY', name:p.slap, st:'ON', params:[
+          { l:'Time', v:'Slap', f:0.2, sub:'115 ms' },
+          { l:'Feedback', v:'1.2', f:0.12 },
+          { l:'Mix', v:'24%', f:0.24 }
+        ]});
+      } else {
+        const dOn = fxStr.includes('delay') || tone.genre === 'Shoegaze';
+        const isDot = fxStr.includes('dot') || tone.genre === 'Shoegaze' || tone.genre === 'Pop-Rock' || tone.id === 'g-altclean';
+        const fb = tone.genre==='Shoegaze' ? 5.5 : (tone.id==='g-altclean' ? 3.0 : 3.2);
+        blocks.push({ cat:'DELAY', name: fxStr.includes('analog') ? p.adly : p.ddly, st: dOn?'ON':'OFF', params:[
+          { l:'Time', v: isDot?'Dot 8':'1/8', f: isDot?0.62:0.46, sub: isDot?'375 ms':'320 ms' },
+          { l:'Feedback', v: isME?`${Math.round(fb*10)}`:f1(fb), f: fb/10, sub: isME?'0–99':'' },
+          { l:'Mix', v: isME?`${Math.round(Math.max(18,Math.min(45,rv*6.5)))}`:`${Math.max(18,Math.min(45,Math.round(rv*6.5)))}%`, f: Math.min(0.6, rv*0.07) }
+        ]});
+      }
+
+      // 9. REVERB
+      const rName = fxStr.includes('spring') ? p.r_spr : (fxStr.includes('hall') || fxStr.includes('plate') || tone.genre==='Shoegaze') ? p.r_hall : p.r_room;
+      const rOn = rv >= 1.5;
+      blocks.push({ cat:'REVERB', name:rName, st: rOn?'ON':'OFF', params:[
+        { l:'Decay', v: `${Math.max(0.8,Math.min(6.5,rv*0.62)).toFixed(1)}s`, f: Math.min(1, rv*0.11) },
+        { l:'Pre-Dly', v: (tone.genre==='Ballad'||tone.genre==='Shoegaze')?'35ms':'18ms', f: 0.32 },
+        { l:'Mix', v: isME?`${Math.round(Math.max(15,Math.min(55,rv*7)))}`:`${Math.max(15,Math.min(55,Math.round(rv*7)))}%`, f: Math.min(0.7, rv*0.08) }
+      ]});
+
+      return blocks;
+    }
+
+    function dialCardHtml(pr, stroke) {
+      const r = 24, circ = 2 * Math.PI * r;
+      const off = circ * (1 - Math.max(0.03, Math.min(1, pr.f || 0)));
+      return `
+        <div class="dial-card">
+          <div class="dial-ring-wrap">
+            <svg width="62" height="62" viewBox="0 0 62 62" style="transform:rotate(-90deg)">
+              <circle cx="31" cy="31" r="${r}" fill="none" stroke="#1e293b" stroke-width="5.5"></circle>
+              <circle cx="31" cy="31" r="${r}" fill="none" stroke="${stroke}" stroke-width="5.5" stroke-linecap="round"
+                stroke-dasharray="${circ}" stroke-dashoffset="${off}"></circle>
+            </svg>
+            <span class="dial-center-val">${esc(pr.v)}</span>
+          </div>
+          ${pr.sub ? `<span class="dial-sub">${esc(pr.sub)}</span>` : ''}
+          <span class="dial-label">${esc(pr.l)}</span>
+        </div>
+      `;
+    }
+
+    function renderPedalSections() {
+      if (!activeTone || !liveK) return;
+      const isBass = activeTone.inst === 'bass';
+      const stroke = isBass ? '#06b6d4' : '#f59e0b';
+      const blocks = buildPedals(activeTone, liveK, rigId);
+      const onB = blocks.filter(b => b.st === 'ON');
+      const offB = blocks.filter(b => b.st !== 'ON');
+
+      document.getElementById('onCountLabel').textContent = `${onB.length} PEDALS ON`;
+      document.getElementById('activePedalsContainer').innerHTML = onB.map(b => {
+        const gCls = b.params.length >= 6 ? 'g6' : b.params.length === 4 ? 'g4' : '';
+        return `
+          <div class="pedal-block ${isBass?'bass-b':''}">
+            <div class="pedal-block-head">
+              <div class="pb-left">
+                <span class="pb-cat">${esc(b.cat)}</span>
+                <span class="pb-name">${esc(b.name)}</span>
+              </div>
+              <span class="pb-status st-on">ON</span>
+            </div>
+            <div class="dial-grid ${gCls}">${b.params.map(pr => dialCardHtml(pr, stroke)).join('')}</div>
+          </div>
+        `;
+      }).join('');
+
+      document.getElementById('offSummary').textContent = `+ Show ${offB.length} Optional / OFF Pedals & Values`;
+      document.getElementById('offPedalsContainer').innerHTML = offB.map(b => {
+        const gCls = b.params.length >= 4 ? 'g4' : '';
+        const stCls = b.st === 'OPT' ? 'st-opt' : 'st-off';
+        const stLbl = b.st === 'OPT' ? 'OPTIONAL' : 'OFF';
+        return `
+          <div class="pedal-block is-off">
+            <div class="pedal-block-head">
+              <div class="pb-left">
+                <span class="pb-cat">${esc(b.cat)}</span>
+                <span class="pb-name">${esc(b.name)}</span>
+              </div>
+              <span class="pb-status ${stCls}">${stLbl}</span>
+            </div>
+            <div class="dial-grid ${gCls}">${b.params.map(pr => dialCardHtml(pr, '#64748b')).join('')}</div>
+          </div>
+        `;
+      }).join('');
+
+      document.getElementById('chainRow').innerHTML = onB.map((b,i) =>
+        `<span class="c-node">${esc(b.cat)}: ${esc(b.name.split('(')[0].trim())}</span>${i<onB.length-1?'<span style="color:#64748b">&rarr;</span>':''}`
+      ).join('');
+    }
+
+    function renderSliders() {
+      const box = document.getElementById('slidersBox');
+      box.innerHTML = KNOBS.map(m => `
+        <div class="sl-row">
+          <label for="s-${m.key}">${m.lbl}</label>
+          <input id="s-${m.key}" data-k="${m.key}" type="range" min="0" max="10" step="0.5" value="${liveK[m.key]}" />
+          <b id="sv-${m.key}">${f1(liveK[m.key])}</b>
+        </div>
+      `).join('');
+      box.querySelectorAll('input[data-k]').forEach(inp => {
+        inp.addEventListener('input', e => {
+          const k = e.target.getAttribute('data-k');
+          liveK[k] = parseFloat(e.target.value);
+          document.getElementById('sv-'+k).textContent = f1(liveK[k]);
+          renderPedalSections();
+        });
+      });
+    }
+
+    function renderGuitarNote() {
+      const g = GUITAR_TYPES.find(x => x.id === gTypeId) || GUITAR_TYPES[0];
+      const box = document.getElementById('guitarNote');
+      box.className = activeTone.inst === 'bass' ? 'note-box bass' : 'note-box';
+      const o = g.o, adj = [];
+      if (o.g) adj.push(`Gain ${o.g>0?'+':''}${o.g}`);
+      if (o.b) adj.push(`Bass ${o.b>0?'+':''}${o.b}`);
+      if (o.m) adj.push(`Mid ${o.m>0?'+':''}${o.m}`);
+      if (o.t) adj.push(`Treble ${o.t>0?'+':''}${o.t}`);
+      box.innerHTML = `<b>${esc(g.name)}:</b> ${adj.length?`Trim: <b>${adj.join(', ')}</b>. `:''}${esc(g.note)}`;
+    }
+
+    function openDetail(id) {
+      const t = allTones().find(x => x.id === id);
+      if (!t) return;
+      stopAudio();
+      activeTone = t;
+      liveK = { ...t.k };
+      const isBass = t.inst === 'bass';
+      document.getElementById('detailCard').style.setProperty('--accent', isBass?'#06b6d4':'#f59e0b');
+      const b = document.getElementById('dBadge');
+      b.textContent = isBass ? 'Bass' : 'Guitar';
+      b.className = `badge ${isBass?'b-b':'b-g'}`;
+      document.getElementById('dGenre').textContent = t.genre;
+      document.getElementById('dCustom').classList.toggle('hidden', !t.isCustom);
+      document.getElementById('dDelBtn').classList.toggle('hidden', !t.isCustom);
+      document.getElementById('dTitle').textContent = t.name;
+      document.getElementById('dRef').textContent = t.ref || '';
+      document.getElementById('dPickup').textContent = t.pickup || 'Adjust pickups to taste.';
+      document.getElementById('dTip').textContent = t.tip || 'Fine-tune at gig volume.';
+      document.getElementById('playBtn').className = isBass ? 'btn btn-cyan' : 'btn btn-amber';
+      document.getElementById('modalRig').value = rigId;
+      document.getElementById('dFavBtn').innerHTML = favs.has(t.id) ? '&#9829;' : '&#9825;';
+      document.getElementById('dFavBtn').style.color = favs.has(t.id) ? '#f43f5e' : '#f1f5f9';
+      renderSliders();
+      renderGuitarNote();
+      renderPedalSections();
+      document.getElementById('detailModal').classList.remove('hidden');
+    }
+
+    // Audio Preview
+    function stopAudio() { clearTimeout(stopT); isPlaying = false; const b = document.getElementById('playBtn'); if (b) b.innerHTML = '&#9654; Play Preview'; }
+    function playAudio() {
+      if (!activeTone || !liveK) return;
+      if (isPlaying) { stopAudio(); return; }
+      try { if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)(); if (audioCtx.state==='suspended') audioCtx.resume(); } catch(e) { toast('Audio unsupported'); return; }
+      isPlaying = true; document.getElementById('playBtn').innerHTML = '&#9632; Playing...';
+      const now = audioCtx.currentTime, isBass = activeTone.inst === 'bass';
+      const drv = audioCtx.createWaveShaper();
+      const k = Math.max(0, liveK.gain-1.5)*14, c = new Float32Array(256);
+      for (let i=0;i<256;i++){ const x=i*2/256-1; c[i]=k<=0?x:((3+k)*x*20*Math.PI/180)/(Math.PI+k*Math.abs(x)); }
+      drv.curve = c;
+      const bq = audioCtx.createBiquadFilter(); bq.type='lowshelf'; bq.frequency.value=isBass?110:180; bq.gain.value=(liveK.bass-5)*2;
+      const mq = audioCtx.createBiquadFilter(); mq.type='peaking'; mq.frequency.value=isBass?650:950; mq.gain.value=(liveK.mid-5)*2;
+      const tq = audioCtx.createBiquadFilter(); tq.type='highshelf'; tq.frequency.value=isBass?2400:3200; tq.gain.value=(liveK.treble-5)*2;
+      const m = audioCtx.createGain(); m.gain.value = 0.2;
+      drv.connect(bq); bq.connect(mq); mq.connect(tq); tq.connect(m); m.connect(audioCtx.destination);
+      const notes = isBass ? [82.41,82.41,110,98,82.41,73.42,82.41] : [164.81,246.94,329.63,196,246.94,329.63,220,293.66,392];
+      notes.forEach((f,i)=>{
+        const t = now + i*(isBass?0.27:0.19), o = audioCtx.createOscillator(), e = audioCtx.createGain();
+        o.type = isBass && liveK.gain<6 ? 'triangle' : 'sawtooth'; o.frequency.setValueAtTime(f,t);
+        e.gain.setValueAtTime(0.001,t); e.gain.exponentialRampToValueAtTime(0.55,t+0.015); e.gain.exponentialRampToValueAtTime(0.001,t+0.4);
+        o.connect(e); e.connect(drv); o.start(t); o.stop(t+0.42);
+      });
+      stopT = setTimeout(stopAudio, notes.length*260+400);
+    }
+
+    // Grid rendering
+    function populateSelects() {
+      const gO = GUITAR_TYPES.map(x=>`<option value="${x.id}">${esc(x.name)}</option>`).join('');
+      const rO = RIGS.map(x=>`<option value="${x.id}">${esc(x.name)}</option>`).join('');
+      const genO = GENRES.filter(g=>g!=='All').map(g=>`<option value="${g}">${g}</option>`).join('');
+      document.getElementById('globalGuitar').innerHTML = gO; document.getElementById('globalGuitar').value = gTypeId;
+      document.getElementById('globalRig').innerHTML = rO; document.getElementById('globalRig').value = rigId;
+      document.getElementById('modalRig').innerHTML = rO; document.getElementById('modalRig').value = rigId;
+      document.getElementById('bGenre').innerHTML = genO; document.getElementById('bGenre').value = 'Alternative';
+      document.getElementById('cGenre').innerHTML = genO;
+    }
+    function renderChips() {
+      document.getElementById('genreChips').innerHTML = GENRES.map(g=>`<button type="button" data-g="${g}" class="chip ${fState.genre===g?'act':''}">${g}</button>`).join('');
+    }
+    function renderGrid() {
+      const q = fState.q.trim().toLowerCase();
+      const list = allTones().filter(t => {
+        if (fState.inst !== 'all' && t.inst !== fState.inst) return false;
+        if (fState.genre !== 'All' && t.genre !== fState.genre) return false;
+        if (fState.onlyFav && !favs.has(t.id)) return false;
+        if (q && ![t.name,t.ref,t.genre,t.inst,t.od,t.fx,t.pickup].join(' ').toLowerCase().includes(q)) return false;
+        return true;
+      });
+      document.getElementById('countMeta').innerHTML = `Showing <b>${list.length}</b> tones`;
+      document.getElementById('rigMeta').innerHTML = `Unit: <b>${esc((RIGS.find(r=>r.id===rigId)||RIGS[0]).name)}</b>`;
+      document.getElementById('favCount').textContent = favs.size;
+      document.getElementById('toneGrid').innerHTML = list.map(t => {
+        const isB = t.inst === 'bass';
+        const bars = ['gain','bass','mid','treble'].map(k => {
+          const lb = k==='gain'?'GN':k==='bass'?'BS':k==='mid'?'MD':'TR';
+          return `<div><div class="m-track"><div class="${isB?'m-fill-b':'m-fill-g'}" style="width:${t.k[k]*10}%"></div></div><div class="m-lbl"><span>${lb}</span><b>${f1(t.k[k])}</b></div></div>`;
+        }).join('');
+        return `<article class="card ${isB?'bass':'guitar'}" data-open="${esc(t.id)}"><div><div class="card-top"><div class="badges"><span class="badge ${isB?'b-b':'b-g'}">${isB?'Bass':'Guitar'}</span><span class="badge b-gen">${esc(t.genre)}</span>${t.isCustom?'<span class="badge b-cus">Custom</span>':''}</div><button type="button" data-fav="${esc(t.id)}" style="color:${favs.has(t.id)?'#f43f5e':'#64748b'};font-size:16px">${favs.has(t.id)?'&#9829;':'&#9825;'}</button></div><h3>${esc(t.name)}</h3><div class="ref">${esc(t.ref||'')}</div></div><div class="mini-bars">${bars}</div></article>`;
+      }).join('');
+    }
+
+    // Events
+    document.querySelectorAll('.inst-tab').forEach(b => b.addEventListener('click', () => {
+      fState.inst = b.dataset.inst;
+      document.querySelectorAll('.inst-tab').forEach(x => x.className = 'inst-tab' + (x.dataset.inst===fState.inst?' act-'+fState.inst:''));
+      renderGrid();
+    }));
+    document.getElementById('genreChips').addEventListener('click', e => {
+      const b = e.target.closest('[data-g]'); if (!b) return;
+      fState.genre = b.dataset.g; renderChips(); renderGrid();
+    });
+    const si = document.getElementById('searchInput'), cs = document.getElementById('clearSearchBtn');
+    si.addEventListener('input', () => { fState.q = si.value; cs.classList.toggle('hidden', !si.value); renderGrid(); });
+    cs.addEventListener('click', () => { si.value=''; fState.q=''; cs.classList.add('hidden'); renderGrid(); });
+    document.getElementById('favBtn').addEventListener('click', () => { fState.onlyFav = !fState.onlyFav; renderGrid(); });
+    document.getElementById('globalGuitar').addEventListener('change', e => { gTypeId = e.target.value; save('tfp_gtype', gTypeId); if (activeTone) renderGuitarNote(); });
+    document.getElementById('globalRig').addEventListener('change', e => { rigId = e.target.value; save('tfp_rig', rigId); document.getElementById('modalRig').value = rigId; renderGrid(); if (activeTone) renderPedalSections(); });
+    document.getElementById('modalRig').addEventListener('change', e => { rigId = e.target.value; save('tfp_rig', rigId); document.getElementById('globalRig').value = rigId; renderGrid(); renderPedalSections(); });
+
+    document.getElementById('toneGrid').addEventListener('click', e => {
+      const f = e.target.closest('[data-fav]');
+      if (f) { e.stopPropagation(); const id = f.dataset.fav; favs.has(id)?favs.delete(id):favs.add(id); save('tfp_favs',[...favs]); renderGrid(); return; }
+      const c = e.target.closest('[data-open]'); if (c) openDetail(c.dataset.open);
+    });
+
+    document.getElementById('dCloseBtn').addEventListener('click', () => { stopAudio(); document.getElementById('detailModal').classList.add('hidden'); });
+    document.getElementById('detailModal').addEventListener('click', e => { if (e.target.id==='detailModal') { stopAudio(); document.getElementById('detailModal').classList.add('hidden'); } });
+    document.getElementById('playBtn').addEventListener('click', playAudio);
+    document.getElementById('resetBtn').addEventListener('click', () => { liveK = {...activeTone.k}; renderSliders(); renderPedalSections(); toast('Reset'); });
+    document.getElementById('dFavBtn').addEventListener('click', () => {
+      if (!activeTone) return;
+      favs.has(activeTone.id)?favs.delete(activeTone.id):favs.add(activeTone.id); save('tfp_favs',[...favs]);
+      document.getElementById('dFavBtn').innerHTML = favs.has(activeTone.id)?'&#9829;':'&#9825;';
+      document.getElementById('dFavBtn').style.color = favs.has(activeTone.id)?'#f43f5e':'#f1f5f9';
+      renderGrid();
+    });
+    document.getElementById('dDelBtn').addEventListener('click', () => {
+      if (!activeTone||!activeTone.isCustom) return;
+      customTones = customTones.filter(x=>x.id!==activeTone.id); save('tfp_custom', customTones);
+      stopAudio(); document.getElementById('detailModal').classList.add('hidden'); renderGrid(); toast('Deleted');
+    });
+    document.getElementById('saveTweakBtn').addEventListener('click', () => {
+      if (!activeTone) return;
+      const nt = {...activeTone, id:'c-'+Date.now(), name:activeTone.name+' (Tweaked)', k:{...liveK}, isCustom:true};
+      customTones.unshift(nt); save('tfp_custom', customTones); renderGrid(); openDetail(nt.id); toast('Saved!');
+    });
+    document.getElementById('copyBtn').addEventListener('click', () => {
+      if (!activeTone) return;
+      const lines = buildPedals(activeTone, liveK, rigId).map(b => `[${b.st}] ${b.cat}: ${b.name} — ` + b.params.map(p=>`${p.l} ${p.v}`).join(', '));
+      const txt = `${activeTone.name} (${RIGS.find(r=>r.id===rigId).name})\n` + lines.join('\n');
+      if (navigator.clipboard) navigator.clipboard.writeText(txt).then(()=>toast('Copied all pedal values!'),()=>toast('Copy failed'));
+      else { const ta=document.createElement('textarea'); ta.value=txt; document.body.appendChild(ta); ta.select(); document.execCommand('copy'); ta.remove(); toast('Copied!'); }
+    });
+
+    // Builder
+    document.getElementById('openBuilderBtn').addEventListener('click', () => document.getElementById('builderModal').classList.remove('hidden'));
+    document.getElementById('closeBuilderBtn').addEventListener('click', () => document.getElementById('builderModal').classList.add('hidden'));
+    document.getElementById('genBtn').addEventListener('click', () => {
+      const inst = document.getElementById('bInst').value, genre = document.getElementById('bGenre').value;
+      const gl = document.getElementById('bGain').value, ctx = document.getElementById('bCtx').value;
+      const gm = {clean:2,edge:4,crunch:6.2,high:8.2,fuzz:8.8};
+      const k = { gain:gm[gl], bass:5.2, mid:6.0, treble:6.2, presence:5.8, reverb: genre==='Shoegaze'?8.0:3.2 };
+      if (ctx==='busking') { k.mid += 0.6; k.reverb = Math.max(1, k.reverb-0.6); }
+      const amp = inst==='bass' ? (gl==='clean'?'b15Bass':'svtBass') : (gl==='clean'?'chimeUK':gl==='high'?'modernHi':'plexi');
+      const nt = { id:'b-'+Date.now(), name:`${genre} ${gl.toUpperCase()} (${inst})`, ref:`Built for ${RIGS.find(r=>r.id===rigId).name}`, inst, genre, amp, cab:inst==='bass'?'4x10 Bass IR':'2x12/4x12 IR', od:gl==='fuzz'?'Fuzz':gl==='high'?'TS Boost':'Light OD', fx:'Comp + Delay + Hall', pickup:'Adjust pickups to taste.', tip:`Tailored for ${ctx}.`, k, isCustom:true };
+      customTones.unshift(nt); save('tfp_custom', customTones);
+      document.getElementById('builderModal').classList.add('hidden');
+      renderGrid(); openDetail(nt.id);
+    });
+
+    // Create Custom
+    document.getElementById('openCreateBtn').addEventListener('click', () => document.getElementById('createModal').classList.remove('hidden'));
+    document.getElementById('closeCreateBtn').addEventListener('click', () => document.getElementById('createModal').classList.add('hidden'));
+    document.getElementById('createForm').addEventListener('submit', e => {
+      e.preventDefault();
+      const inst = document.getElementById('cInst').value;
+      const nt = {
+        id:'c-'+Date.now(), name:document.getElementById('cName').value.trim(), ref:document.getElementById('cRef').value.trim(),
+        inst, genre:document.getElementById('cGenre').value, amp:inst==='bass'?'svtBass':'chimeUK',
+        cab:inst==='bass'?'4x10 IR':'2x12 IR', od:'OD', fx:'Comp + Delay + Hall', pickup:'Custom', tip:'Saved offline.',
+        k:{ gain:clamp(+document.getElementById('cGain').value), bass:clamp(+document.getElementById('cBass').value), mid:clamp(+document.getElementById('cMid').value), treble:clamp(+document.getElementById('cTreble').value), presence:clamp(+document.getElementById('cPres').value), reverb:clamp(+document.getElementById('cRev').value) },
+        isCustom:true
+      };
+      customTones.unshift(nt); save('tfp_custom', customTones);
+      document.getElementById('createForm').reset(); document.getElementById('createModal').classList.add('hidden');
+      renderGrid(); openDetail(nt.id);
+    });
+
+    populateSelects();
+    renderChips();
+    renderGrid();
+  </script>
+</body>
+</html>

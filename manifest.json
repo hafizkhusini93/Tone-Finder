@@ -1,0 +1,10 @@
+{
+  "name": "ToneFinder Pro — Guitar & Bass Pedal Dial Studio",
+  "short_name": "ToneFinder Pro",
+  "start_url": "./index.html",
+  "display": "standalone",
+  "background_color": "#080c14",
+  "theme_color": "#080c14",
+  "orientation": "portrait-primary",
+  "description": "100% offline guitar and bass tone explorer with circular pedal dial gauges."
+}

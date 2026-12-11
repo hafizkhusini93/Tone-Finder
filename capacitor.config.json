@@ -1,0 +1,6 @@
+{
+  "appId": "com.tonefinder.pro",
+  "appName": "ToneFinder Pro",
+  "webDir": ".",
+  "bundledWebRuntime": false
+}
